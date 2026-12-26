@@ -527,7 +527,7 @@
       <button class="sheet-close" onclick="closeSheet()" aria-label="關閉">✕</button>
     </div>
     <div class="sheet-featured">
-      <button class="featured-tile bite" onclick="pickAction('bite')"><span class="em">🦷</span><span id="act-bite" class="lb">咬你一口</span></button>
+      <button class="featured-tile bite" onclick="pickAction('bite')"><span class="em">📦</span><span id="act-bite" class="lb">啃紙板</span></button>
       <button class="featured-tile pet" onclick="pickAction('pet')"><span class="em">💛</span><span id="act-pet" class="lb">摸大圍脖</span></button>
     </div>
     <div class="sheet-grid">
@@ -1186,49 +1186,116 @@
       p.happy = 0.94; p.open = 0.08; p.blush = 0.86; p.smile = 0.96; p.hearts = 0.88; p.phase = time * 1.15;
       return p;
     },
-    // Playful spicy cat BITE! (Stalk airplane-ears -> lunge forward & hug-grab -> double chomp head-shake -> innocent smirk!)
-    bite(t) {
+    // Cozy, unhurried real-cat cardboard gnawing!
+    // Lies comfortably on belly, holds cardboard corner with both front paws,
+    // nibbles slowly one crunch at a time, then tilts head to the other side to adjust bite angle!
+    gnaw(t) {
       const p = makeStand();
-      const stalk = Hold(t, 0.0, 0.14, 0.22, 0.30);
-      const lunge = Hold(t, 0.22, 0.34, 0.68, 0.82);
-      const chomp1 = Bump(t, 0.40, 0.08);
-      const chomp2 = Bump(t, 0.57, 0.085);
-      const openWide = Bump(t, 0.31, 0.07) + Bump(t, 0.49, 0.07);
-      const shake = Hold(t, 0.36, 0.42, 0.64, 0.72) * S((t - 0.36) * 14);
-      const smug = Hold(t, 0.76, 0.86, 0.94, 1.0);
+      const settle = Hold(t, 0.0, 0.11, 0.90, 1.0);
+      // Smooth head-tilt angle adjustment: left cheek gnaw (0.12..0.44) -> lift & switch (0.44..0.56) -> right cheek gnaw (0.56..0.88)
+      const tiltLeft = Hold(t, 0.10, 0.18, 0.42, 0.49);
+      const tiltRight = Hold(t, 0.51, 0.59, 0.85, 0.92);
+      const adjustLift = Bump(t, 0.50, 0.065);
+      const tiltSign = tiltLeft - tiltRight; // +1 = tilted left, -1 = tilted right
 
-      // Crouch & wiggle -> spring forward onto target -> recoil smugly
-      p.hips = new V(1.6 * stalk * S(t * 14), 28 + 3.5 * stalk - 2.5 * lunge, -16.5 - 2.5 * stalk + 4.5 * lunge);
-      p.chest = new V(-0.8 * shake, 29.5 - 8.5 * stalk - 3.5 * lunge + 2.5 * smug, 14 - 2.0 * stalk + 8.5 * lunge);
-      p.head = new V(2.4 * shake, 53 - 12.5 * stalk - 8.5 * lunge + 2.0 * smug, 23 + 1.5 * stalk + 13.5 * lunge);
-      p.chestTilt = 0.16 * shake;
-      p.look = new V(0.24 * shake, 0.14 * stalk + 0.22 * lunge - 0.16 * openWide, 0.28 * shake + 0.10 * smug);
+      // 4 slow, unhurried, deliberate nibble cycles (open jaw -> slow downward crunch -> gentle hold)
+      const open1 = Bump(t, 0.19, 0.036), bite1 = Bump(t, 0.245, 0.038);
+      const open2 = Bump(t, 0.33, 0.036), bite2 = Bump(t, 0.385, 0.038);
+      const open3 = Bump(t, 0.62, 0.036), bite3 = Bump(t, 0.675, 0.038);
+      const open4 = Bump(t, 0.76, 0.036), bite4 = Bump(t, 0.815, 0.038);
+      const jawOpen = open1 + open2 + open3 + open4;
+      const crunch = bite1 + bite2 + bite3 + bite4;
+      const lickEnd = Bump(t, 0.93, 0.04);
 
-      // Front paws reach forward & hug inward to hold the "hand" while chomping!
-      const grabY = 14 * lunge + 6 * chomp1 + 6 * chomp2;
-      const grabZ = 17 + 5 * stalk + 18 * lunge;
-      const hugX = 10 - 3.4 * lunge;
-      p.fl = new V(hugX, grabY, grabZ);
-      p.fr = new V(-hugX, grabY, grabZ);
-      p.curlFL = p.curlFR = 0.25 * stalk + 0.68 * lunge;
-      p.wristL = p.wristR = 0.45 * lunge;
+      // Low cozy sphinx belly-lie posture
+      const breath = 0.5 - 0.5 * C(t * 2.2);
+      p.hips = new V(0.5 * tiltSign, L(28, 11.8 + 0.8 * breath, settle), L(-16.5, -13.5, settle));
+      p.chest = new V(-0.6 * tiltSign, L(29.5, 14.4 + 0.9 * breath - 1.2 * crunch, settle), L(14, 10.0 + 1.2 * crunch, settle));
+      p.head = new V(
+        -2.2 * tiltSign,
+        L(53, 27.6 + 4.4 * adjustLift + 2.2 * jawOpen - 3.6 * crunch + 1.8 * lickEnd, settle),
+        L(23, 29.5 + 1.8 * crunch - 1.4 * adjustLift, settle)
+      );
 
-      // Spicy airplane ears pinned flat back during stalk & chomp!
-      setEars(p, 0.62 * stalk + 0.78 * lunge - 0.12 * smug, 0.58 * stalk + 0.68 * lunge);
-      // Tail whips excitedly
-      setTail(p, 0.72 + 0.55 * lunge, 0.42 * S(t * 9), 0.55 + 0.45 * lunge, 0.65 * S(t * 11));
-      p.ripple = 0.28 * lunge; p.wave = -TAU * t * 3; p.tiltTip = 0.65 * S(t * 13);
+      // Authentic feline side-molar head tilt + subtle angle adjustment!
+      p.look = new V(
+        -0.22 * tiltSign,
+        L(0, 0.26 - 0.12 * adjustLift - 0.10 * jawOpen + 0.15 * crunch, settle),
+        0.44 * tiltSign + 0.06 * crunch * tiltSign
+      );
+      p.chestTilt = -0.09 * tiltSign;
 
-      // Expressive jaw: wide open showing cute white fangs -> clamp down chomp!
-      p.mouth = Ease.limit(0.96 * openWide + 0.42 * (chomp1 + chomp2) + 0.28 * stalk);
-      p.open = Ease.limit(1.0 - 0.42 * (chomp1 + chomp2) - 0.15 * smug);
-      p.pupil = Ease.limit(0.95 * (stalk + lunge));
-      p.spark = Ease.limit(0.9 * lunge);
-      p.blush = 0.55 * lunge + 0.65 * smug;
-      p.smile = 0.85 * smug;
-      p.scale = 1 - 0.065 * stalk + 0.075 * openWide - 0.055 * (chomp1 + chomp2);
-      p.biteFx = Ease.limit(chomp1 * 1.15 + chomp2 * 1.15);
-      p.slapL = p.slapR = 0.65 * (chomp1 + chomp2);
+      // Front paws resting gently forward holding the cardboard steady; slight paw re-grip when switching sides!
+      const pawShiftL = 3.2 * Bump(t, 0.48, 0.045);
+      const pawShiftR = 3.2 * Bump(t, 0.53, 0.045);
+      p.fl = new V(L(10, 11.6, settle), pawShiftL + 0.8 * settle, L(17, 25.5, settle));
+      p.fr = new V(L(-10, -11.6, settle), pawShiftR + 0.8 * settle, L(17, 25.5, settle));
+      p.bl = new V(L(10, 13.8, settle), 0, L(-17, -7.5, settle));
+      p.br = new V(L(-10, -13.8, settle), 0, L(-17, -7.5, settle));
+      p.curlFL = p.curlFR = 0.18 * settle;
+      p.curlBL = p.curlBR = 0.52 * settle;
+
+      // Soft, focused, happy ears (NOT angry airplane ears!) + gentle tail sway on ground
+      setEars(p, 0.10 * settle + 0.08 * crunch, 0.14 * settle + 0.06 * crunch);
+      setTail(p, L(0.87, 0.06, settle), L(0, 1.85 + 0.22 * S(t * 1.4), settle), L(0.83, 0.18, settle), L(0, -1.65 + 0.35 * S(t * 1.8), settle));
+      p.tiltTip = 0.35 * S(t * 2.2);
+
+      // Slow deliberate chewing mouth & cozy focused half-lidded eyes!
+      p.mouth = Ease.limit(0.76 * jawOpen + 0.22 * crunch + 0.35 * lickEnd);
+      const blink = Bump(t, 0.49, 0.025) + Bump(t, 0.91, 0.028);
+      p.open = Ease.limit(1.0 - 0.36 * settle - 0.34 * crunch - 0.75 * blink);
+      p.happy = Ease.limit(0.32 * settle + 0.38 * crunch + 0.40 * lickEnd);
+      p.gazeY = 0.45 * settle;
+      p.blush = 0.36 * settle;
+      p.smile = 0.65 * settle;
+      p.scale = 1 + 0.015 * breath - 0.022 * crunch;
+      p.phase = t;
+      return p;
+    },
+    // Playful hunting pounce & open-mouth snap trying to bite the dangling feather wand!
+    wandBite(t) {
+      const p = makeStand();
+      const coil = Hold(t, 0.0, 0.16, 0.24, 0.34);
+      const u = Ease.limit((t - 0.28) / 0.46);
+      const airArc = 4 * u * (1 - u);
+      const loft = Math.pow(Math.max(0, airArc), 0.9);
+      const air = Hold(t, 0.26, 0.36, 0.68, 0.78);
+      const snapOpen = Bump(t, 0.45, 0.085);
+      const snapClose = Bump(t, 0.56, 0.075);
+      const land = Bump(t, 0.78, 0.085);
+      const wiggle = coil * S(t * 12);
+
+      p.offset.y = 26 * loft;
+      p.pitch = -0.16 * air * (1 - u) + 0.12 * air * u;
+      p.pivot = 18;
+      p.hips = new V(1.8 * wiggle, 28 + 4.2 * coil - 1.5 * loft - 3.5 * land, -16.5 - 2.6 * coil - 4.0 * loft);
+      p.chest = new V(-0.6 * wiggle, 29.5 - 9.5 * coil + 2.5 * loft - 4.2 * land, 14 - 1.4 * coil + 6.0 * loft);
+      p.head = new V(-0.5 * wiggle, 53 - 14.0 * coil + 2.0 * loft - 4.8 * land, 23 + 2.2 * coil + 10.5 * loft);
+      p.hipTilt = 0.14 * wiggle;
+      p.look = new V(0, 0.14 * coil - 0.20 * snapOpen + 0.16 * snapClose + 0.10 * land, 0.07 * wiggle);
+
+      // Front paws reach forward & slightly inward to catch the feather while mouth snaps!
+      p.fl = new V(9.2 - 1.8 * air, 16 * loft + 4 * snapOpen, 17 + 9 * coil + 18 * loft + 4 * land);
+      p.fr = new V(-p.fl.x, p.fl.y, p.fl.z);
+      p.curlFL = p.curlFR = 0.22 * coil + 0.48 * air;
+      p.wristL = p.wristR = 0.42 * air;
+
+      p.bl = new V(10, 4 * air, -17 - 2 * coil - 12 * loft);
+      p.br = new V(-10, 4 * air, -17 - 2 * coil - 12 * loft);
+      p.curlBL = p.curlBR = 0.22 * air;
+
+      setEars(p, 0.26 * coil + 0.18 * air + 0.16 * land, 0.22 * coil + 0.16 * air);
+      setTail(p, L(0.88 - 0.55 * coil, 0.35, air), 0.28 * wiggle * (1 - air), L(0.75 - 0.35 * coil, 0.30, air), 0.35 * S(t * 7));
+      p.ripple = 0.22 * air; p.wave = -TAU * u; p.tiltTip = 0.55 * coil * S(t * 10);
+
+      // Big hunter eyes + playful wide open mouth snapping at the feather!
+      p.mouth = Ease.limit(0.86 * snapOpen + 0.25 * snapClose);
+      p.open = Ease.limit(1.0 - 0.22 * snapClose);
+      p.pupil = Ease.limit(0.95 * (coil + air));
+      p.spark = Ease.limit(0.85 * (coil + air));
+      p.blush = 0.42 * (coil + air);
+      p.smile = 0.65;
+      p.scale = 1 - 0.065 * coil + 0.075 * loft - 0.065 * land;
       p.phase = t;
       return p;
     }
@@ -2204,37 +2271,6 @@
           ctx.fill(); ctx.restore();
         }
       }
-      // Comic "咬！" / Chomp spark burst positioned neatly beside head so fang-chomp face is 100% clear!
-      if (p.biteFx > 0.05) {
-        const a = Ease.limit(p.biteFx * 1.2);
-        const side = this.body.nose.x >= 0 ? 1 : -1;
-        const bx = this.head.x + side * 26;
-        const by = this.head.y - 24;
-        const pop = 0.75 + 0.35 * a;
-        ctx.save();
-        ctx.translate(bx, by);
-        ctx.scale(pop, pop);
-        ctx.rotate(-0.14 + Math.sin(p.phase * 28) * 0.12);
-        // Spiky comic starburst badge
-        ctx.fillStyle = `rgba(255, 102, 86, ${(0.94 * a).toFixed(2)})`;
-        ctx.strokeStyle = `rgba(54, 34, 30, ${(0.92 * a).toFixed(2)})`;
-        ctx.lineWidth = 1.8;
-        ctx.beginPath();
-        const spikes = 10;
-        for (let i = 0; i < spikes * 2; i++) {
-          const ang = (i * Math.PI) / spikes;
-          const r = i % 2 === 0 ? 15.5 : 10.2;
-          const px = Math.cos(ang) * r, py = Math.sin(ang) * r * 0.86;
-          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-        }
-        ctx.closePath();
-        ctx.fill(); ctx.stroke();
-        ctx.fillStyle = `rgba(255, 252, 245, ${a.toFixed(2)})`;
-        ctx.font = '900 12px "PingFang TC", "Microsoft JhengHei", sans-serif';
-        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText('咬!', 0, 0.8);
-        ctx.restore();
-      }
       ctx.restore();
     }
   }
@@ -2298,10 +2334,20 @@
     setTimeout(() => playTone(2800, 2400, 0.06, 0.02, 'triangle'), 45);
   }
   function playPurr() { playTone(92, 114, 0.24, 0.038, 'sawtooth'); }
-  function playBite() {
-    playTone(340, 145, 0.09, 0.06, 'sawtooth');
-    setTimeout(() => playTone(620, 210, 0.07, 0.055, 'triangle'), 280);
-    setTimeout(() => playTone(660, 195, 0.075, 0.055, 'triangle'), 540);
+  function playCrunch() {
+    // Soft realistic corrugated cardboard nibble crunch (warm bandpass noise, NOT harsh!)
+    if (!soundOn) return;
+    unlockAudio(); if (!audioCtx) return;
+    const buf = audioCtx.createBuffer(1, Math.floor(audioCtx.sampleRate * 0.11), audioCtx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) {
+      const env = Math.sin((i / d.length) * Math.PI) * Math.exp(-i / (d.length * 0.55));
+      d[i] = (Math.random() * 2 - 1) * env;
+    }
+    const src = audioCtx.createBufferSource(); src.buffer = buf;
+    const flt = audioCtx.createBiquadFilter(); flt.type = 'bandpass'; flt.frequency.value = 1150; flt.Q.value = 1.4;
+    const g = audioCtx.createGain(); g.gain.value = 0.085;
+    src.connect(flt); flt.connect(g); g.connect(audioCtx.destination); src.start();
   }
   function playRip() {
     if (!soundOn) return;
@@ -2391,6 +2437,105 @@
   let petting = false, petLean = 0;
   let body = Moves.idle(0), prevBody = Moves.idle(0), clock = 0;
   let pounceFrom = new V(), pounceTo = new V(), pounceDur = 0.65;
+  let gnawStep = 0, gnawBites = 0, wandStillTime = 0, wandBiteCd = 0, wandSnapDone = false;
+  const crumbs = []; // tiny kraft cardboard crumbs & soft feather wisps
+
+  function spawnCardboardCrumbs(sx, sy) {
+    for (let i = 0; i < 6; i++) {
+      crumbs.push({
+        x: sx + (Math.random() - 0.5) * 14, y: sy - 4,
+        vx: (Math.random() - 0.5) * 75, vy: -35 - Math.random() * 55,
+        rot: Math.random() * TAU, vrot: (Math.random() - 0.5) * 7,
+        w: 3.5 + Math.random() * 4, h: 2.8 + Math.random() * 3.2,
+        col: i % 2 === 0 ? '#C99B6B' : '#A97C50', life: 0
+      });
+    }
+  }
+
+  function spawnFeatherWisps(sx, sy) {
+    const cols = ['#F29A6B', '#F6CA6E', '#EB6E7A'];
+    for (let i = 0; i < 4; i++) {
+      crumbs.push({
+        x: sx + (Math.random() - 0.5) * 16, y: sy - 8,
+        vx: (Math.random() - 0.5) * 95, vy: -60 - Math.random() * 65,
+        rot: Math.random() * TAU, vrot: (Math.random() - 0.5) * 5,
+        w: 7 + Math.random() * 4, h: 2.6,
+        col: cols[i % 3], life: 0
+      });
+    }
+  }
+
+  // Draw realistic corrugated kraft cardboard right under 嘎豆's paws during 'gnaw'!
+  function drawCardboard(catScreen, yaw, bites, alpha) {
+    if (alpha <= 0.02) return;
+    const fwd = Pursuit.forward(yaw);
+    const bx = catScreen.x + fwd.x * 29 * unit;
+    const by = catScreen.y + fwd.z * 29 * unit * CAM_BELOW + 2 * unit;
+    const w = 38 * unit, h = 22 * unit, thick = 4.2 * unit;
+
+    ctx.save();
+    ctx.globalAlpha = Ease.limit(alpha);
+    ctx.translate(bx, by);
+    ctx.rotate(Math.sin(yaw) * 0.14);
+
+    // Soft ground contact shadow
+    ctx.fillStyle = 'rgba(42, 30, 20, 0.20)';
+    ctx.beginPath();
+    ctx.ellipse(2, 5 * unit, w * 0.62, h * 0.52, 0, 0, TAU);
+    ctx.fill();
+
+    // Corrugated kraft thickness (front ribbed edge!)
+    ctx.fillStyle = '#A67A4E';
+    ctx.strokeStyle = '#6E4C2E';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.roundRect(-w * 0.5, -h * 0.5 + thick, w, h, 4);
+    ctx.fill(); ctx.stroke();
+
+    // Top kraft cardboard face with cute progressive chew notches on the bitten edge!
+    ctx.fillStyle = '#D5A978';
+    ctx.beginPath();
+    ctx.roundRect(-w * 0.5, -h * 0.5, w, h, 4);
+    ctx.fill(); ctx.stroke();
+
+    // Subtle corrugated flute stripes across cardboard surface
+    ctx.strokeStyle = 'rgba(130, 88, 48, 0.22)';
+    ctx.lineWidth = 1;
+    for (let sx = -w * 0.4; sx <= w * 0.4; sx += 5.5 * unit) {
+      ctx.beginPath();
+      ctx.moveTo(sx, -h * 0.45);
+      ctx.lineTo(sx, h * 0.45);
+      ctx.stroke();
+    }
+
+    // Little packing tape strip
+    ctx.fillStyle = 'rgba(248, 236, 208, 0.42)';
+    ctx.fillRect(-w * 0.14, -h * 0.5, w * 0.28, h);
+
+    // Corrugated flute dots along front edge
+    ctx.fillStyle = '#734E2E';
+    for (let sx = -w * 0.42; sx <= w * 0.42; sx += 4.2 * unit) {
+      ctx.beginPath();
+      ctx.arc(sx, h * 0.5 + thick * 0.52, 1.15 * unit * 0.6, 0, TAU);
+      ctx.fill();
+    }
+
+    // Progressive cute little chew-notches along the top edge where 嘎豆 nibbles!
+    const notchPos = [-0.24, -0.10, 0.12, 0.26];
+    for (let i = 0; i < Math.min(bites, 4); i++) {
+      const nx = notchPos[i] * w;
+      const ny = -h * 0.5;
+      ctx.fillStyle = '#8F643C';
+      ctx.beginPath();
+      ctx.arc(nx, ny + 1.5, 3.2 * unit * 0.72, 0, Math.PI);
+      ctx.fill();
+      ctx.fillStyle = '#F2DEC3';
+      ctx.beginPath();
+      ctx.arc(nx, ny, 2.3 * unit * 0.72, 0, Math.PI);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
 
   // ==================== 繁體 / 简体 LIVE I18N ====================
   const I18N = {
@@ -2401,7 +2546,7 @@
       dockPaper: '撕白紙', dockYarn: '毛線球', dockActions: '互動動作',
       sheetTitle: '嘎豆的小動作 ✨', sheetSub: '點一下立刻做給你看',
       acts: {
-        bite: '咬你一口', pet: '摸大圍脖', wash: '洗臉', knead: '踩奶',
+        bite: '啃紙板', pet: '摸大圍脖', wash: '洗臉', knead: '踩奶',
         swat3: '三連拍', pounce: '飛撲', earScratch: '抓耳朵', roll: '翻滾',
         peekBug: '盯小蟲', sleep: '睡覺'
       },
@@ -2409,13 +2554,14 @@
         idle: '發呆看你', sit: '乖乖坐著', walk: '四腳散步中', run: '衝刺追玩具！',
         wash: '認真洗臉', knead: '幸福踩奶', sleep: '呼呼大睡', settle: '窩下來睡',
         wake: '伸大懶腰', roll: '翻滾露肉球', earScratch: '後腳抓耳朵', peekBug: '盯神秘小蟲',
-        pounce: '蓄力飛撲！', pet: '呼嚕嚕撒嬌', yarn: '拍拍毛線球', bite: '咬你一口！'
+        pounce: '蓄力飛撲！', pet: '呼嚕嚕撒嬌', yarn: '拍拍毛線球', gnaw: '趴著啃紙板',
+        wandBite: '撲咬逗貓棒'
       },
       t: {
-        intro: '按住滑動地板變逗貓棒，放手自動收回！🪶',
-        wandFeather: '按住滑動地板出動羽毛逗貓棒！🪶',
+        intro: '按住滑動地板變逗貓棒，逗牠撲過來咬！🪶',
+        wandFeather: '按住滑動地板出動羽毛逗貓棒，停一下牠會撲來咬！🪶',
         wandLaser: '按住滑動地板出現雷射紅點！🔴',
-        swFeather: '已切換：羽毛逗貓棒（按住拖曳、放手收回）🪶',
+        swFeather: '已切換：羽毛逗貓棒（停在附近嘎豆會撲咬！）🪶',
         swLaser: '已切換：雷射紅點（按住拖曳、放手收回）🔴',
         yarn: '嘎豆最愛拍粉紅毛線球啦！🧶',
         paper: '嘎豆鎖定 KOKUYO 白紙！撕紙小惡魔出動 🧻',
@@ -2427,8 +2573,8 @@
         peekBug: '嘎豆盯著空中的神秘小蟲 🦋',
         sleep: '捲成肉桂捲準備睡覺 💤',
         pet: '摸摸嘎豆的雪白大圍脖～呼嚕嚕 💛',
-        bite: '啊嗚！嘎豆輕輕咬你一口 🦷💢',
-        bitePet: '摸太久啦！嘎豆回頭輕輕咬你一口 🦷😆',
+        bite: '嘎豆趴下來慢慢啃紙板，還會歪頭喬角度 📦',
+        bitePet: '嘎豆想啃東西了，趴下來啃塊紙板吧 📦',
         swat3: '左右開弓三連拍！🐾',
         pounce: '嘎豆蓄力飛撲！🦘',
         wake: '輕輕叫醒嘎豆伸大懶腰～',
@@ -2442,7 +2588,7 @@
       dockPaper: '撕白纸', dockYarn: '毛线球', dockActions: '互动动作',
       sheetTitle: '嘎豆的小动作 ✨', sheetSub: '点一下立刻做给你看',
       acts: {
-        bite: '咬你一口', pet: '摸大围脖', wash: '洗脸', knead: '踩奶',
+        bite: '啃纸板', pet: '摸大围脖', wash: '洗脸', knead: '踩奶',
         swat3: '三连拍', pounce: '飞扑', earScratch: '抓耳朵', roll: '翻滚',
         peekBug: '盯小虫', sleep: '睡觉'
       },
@@ -2450,13 +2596,14 @@
         idle: '发呆看你', sit: '乖乖坐着', walk: '四脚散步中', run: '冲刺追玩具！',
         wash: '认真洗脸', knead: '幸福踩奶', sleep: '呼呼大睡', settle: '窝下来睡',
         wake: '伸大懒腰', roll: '翻滚露肉球', earScratch: '后脚抓耳朵', peekBug: '盯神秘小虫',
-        pounce: '蓄力飞扑！', pet: '呼噜噜撒娇', yarn: '拍拍毛线球', bite: '咬你一口！'
+        pounce: '蓄力飞扑！', pet: '呼噜噜撒娇', yarn: '拍拍毛线球', gnaw: '趴着啃纸板',
+        wandBite: '扑咬逗猫棒'
       },
       t: {
-        intro: '按住滑动地板变逗猫棒，放手自动收回！🪶',
-        wandFeather: '按住滑动地板出动羽毛逗猫棒！🪶',
+        intro: '按住滑动地板变逗猫棒，逗它扑过来咬！🪶',
+        wandFeather: '按住滑动地板出动羽毛逗猫棒，停一下它会扑来咬！🪶',
         wandLaser: '按住滑动地板出现激光红点！🔴',
-        swFeather: '已切换：羽毛逗猫棒（按住拖拽、放手收回）🪶',
+        swFeather: '已切换：羽毛逗猫棒（停在附近嘎豆会扑咬！）🪶',
         swLaser: '已切换：激光红点（按住拖拽、放手收回）🔴',
         yarn: '嘎豆最爱拍粉红毛线球啦！🧶',
         paper: '嘎豆锁定 KOKUYO 白纸！撕纸小恶魔出动 🧻',
@@ -2468,8 +2615,8 @@
         peekBug: '嘎豆盯着空中的神秘小虫 🦋',
         sleep: '卷成肉桂卷准备睡觉 💤',
         pet: '摸摸嘎豆的雪白大围脖～呼噜噜 💛',
-        bite: '啊呜！嘎豆轻轻咬你一口 🦷💢',
-        bitePet: '摸太久啦！嘎豆回头轻轻咬你一口 🦷😆',
+        bite: '嘎豆趴下来慢慢啃纸板，还会歪头调角度 📦',
+        bitePet: '嘎豆想啃东西了，趴下来啃块纸板吧 📦',
         swat3: '左右开弓三连拍！🐾',
         pounce: '嘎豆蓄力飞扑！🦘',
         wake: '轻轻叫醒嘎豆伸大懒腰～',
@@ -2511,13 +2658,15 @@
   let petStreak = 0;
 
   function changeAction(next, sec = 0.22) {
-    if (action === next && next !== 'pounce' && next !== 'roll' && next !== 'bite') return;
+    if (action === next && next !== 'pounce' && next !== 'roll' && next !== 'gnaw' && next !== 'wandBite') return;
     if ((action === 'walk' && next === 'run') || (action === 'run' && next === 'walk')) {
       action = next; return;
     }
     prevBody = clonePosture(body);
     action = next; age = 0; blend = sec;
-    if (next === 'roll' || next === 'pounce' || next === 'earScratch' || next === 'wake' || next === 'bite') feet.reset();
+    if (next === 'roll' || next === 'pounce' || next === 'earScratch' || next === 'wake' || next === 'gnaw' || next === 'wandBite') feet.reset();
+    if (next === 'gnaw') { gnawStep = 0; gnawBites = 0; }
+    if (next === 'wandBite') { wandSnapDone = false; }
     stateTag.textContent = tr().states[next] || tr().states.idle;
   }
 
@@ -2576,10 +2725,11 @@
     yarnOn = false; paper = null; tapGoal = null; wand.active = false;
     updateDockHighlight();
     if (kind === 'bite') {
-      changeAction('bite', 0.14);
-      playBite();
-      if (navigator.vibrate) try { navigator.vibrate([16, 48, 20]); } catch (_) {}
-      showToast(L.t.bite);
+      // Turn slightly toward front 3/4 view so you can clearly see 嘎豆 lying down & tilting her head to gnaw!
+      path.yaw = path.yaw >= 0 ? 0.35 : -0.35;
+      path.target = path.yaw;
+      changeAction('gnaw', 0.34);
+      showToast(L.t.bite, 2600);
     } else if (kind === 'wash') { changeAction('wash', 0.28); showToast(L.t.wash); }
     else if (kind === 'knead') { changeAction('knead', 0.26); playPurr(); showToast(L.t.knead); }
     else if (kind === 'earScratch') { changeAction('earScratch', 0.26); showToast(L.t.earScratch); }
@@ -2656,12 +2806,12 @@
         showToast(tr().t.wake);
       } else {
         petStreak++;
-        if (petStreak >= 4) {
+        if (petStreak >= 5) {
           petStreak = 0;
-          changeAction('bite', 0.14);
-          playBite();
-          if (navigator.vibrate) try { navigator.vibrate([16, 48, 20]); } catch (_) {}
-          showToast(tr().t.bitePet);
+          path.yaw = path.yaw >= 0 ? 0.32 : -0.32;
+          path.target = path.yaw;
+          changeAction('gnaw', 0.32);
+          showToast(tr().t.bitePet, 2400);
           return;
         }
         petting = true;
@@ -2688,7 +2838,7 @@
     haptic(8);
 
     if (action === 'sleep' || action === 'settle') changeAction('wake', 0.18);
-    else if (action === 'wash' || action === 'knead' || action === 'earScratch' || action === 'peekBug' || action === 'pet') {
+    else if (action === 'wash' || action === 'knead' || action === 'earScratch' || action === 'peekBug' || action === 'pet' || action === 'gnaw') {
       changeAction('idle', 0.14);
     }
 
@@ -2845,7 +2995,10 @@
 
     const lockedGesture = (action === 'wash' || action === 'knead' || action === 'sleep' ||
       action === 'settle' || action === 'wake' || action === 'roll' || action === 'earScratch' ||
-      action === 'peekBug' || action === 'pounce' || action === 'pet' || action === 'yarn' || action === 'bite');
+      action === 'peekBug' || action === 'pounce' || action === 'pet' || action === 'yarn' ||
+      action === 'gnaw' || action === 'wandBite');
+
+    if (wandBiteCd > 0) wandBiteCd -= dt;
 
     // Determine active mobile chase target (ONLY when wand is held, quick tap destination, or paper exists!)
     let goal = null;
@@ -2856,21 +3009,66 @@
       else goal = tapGoal;
     }
 
-    if (action === 'pounce') {
-      const u = Ease.limit(age / pounceDur);
-      const travelU = Ease.smooth(Ease.limit((u - 0.24) / 0.56));
+    if (action === 'pounce' || action === 'wandBite') {
+      const dur = action === 'pounce' ? pounceDur : 1.15;
+      const u = Ease.limit(age / dur);
+      const travelU = Ease.smooth(Ease.limit((u - 0.26) / 0.44));
       path.center = V.mix(pounceFrom, pounceTo, travelU);
-      path.yaw = Math.atan2(pounceTo.x - pounceFrom.x, pounceTo.z - pounceFrom.z) || path.yaw;
-      if (age >= pounceDur) changeAction('idle', 0.18);
+      const dx = pounceTo.x - pounceFrom.x, dz = pounceTo.z - pounceFrom.z;
+      if (dx * dx + dz * dz > 4) path.yaw = Math.atan2(dx, dz);
+      // Right at peak bite snap of wandBite -> bounce the dangling feathers & scatter tiny feather wisps!
+      if (action === 'wandBite' && !wandSnapDone && u >= 0.47) {
+        wandSnapDone = true;
+        if (wand.active && wand.world.sub(path.center).len < 68) {
+          wand.vx += (Math.random() - 0.5) * 320;
+          wand.vy -= 180;
+          spawnFeatherWisps(wand.tipX, wand.tipY);
+          playBell(); playCrunch(); haptic(14);
+        }
+      }
+      if (age >= dur) changeAction('idle', 0.18);
     } else {
       path.follow(goal, dt, lockedGesture);
     }
 
-    // Playful automatic swat when catching up to the held feather wand!
-    if (wand.active && !lockedGesture && swatPaw === 0 && wand.world.sub(path.center).len < 50 && path.speed < 90) {
+    // Slow rhythmic cardboard crunch sound + tiny kraft crumbs synced to the 4 unhurried gnaws!
+    if (action === 'gnaw') {
+      const u = Ease.limit(age / 6.2);
+      const crunchTimes = [0.24, 0.38, 0.67, 0.81];
+      if (gnawStep < crunchTimes.length && u >= crunchTimes[gnawStep]) {
+        gnawStep++;
+        gnawBites = gnawStep;
+        playCrunch();
+        haptic(8);
+        const cs = worldToScreen(path.center);
+        const fwd = Pursuit.forward(path.yaw);
+        spawnCardboardCrumbs(cs.x + fwd.x * 28 * unit, cs.y + fwd.z * 28 * unit * CAM_BELOW);
+      }
+    }
+
+    // Playful hunting POUNCE & TRY-TO-BITE when holding Feather Teaser Wand near 嘎豆!
+    if (wand.active && wandStyle === 'feather' && !lockedGesture && swatPaw === 0) {
+      const distW = wand.world.sub(path.center).len;
+      if (distW < 118 && distW > 30 && wandBiteCd <= 0) {
+        wandStillTime += dt;
+        if (wandStillTime > 0.42 && path.speed < 155) {
+          wandStillTime = 0;
+          wandBiteCd = 1.65;
+          pounceFrom = path.center.clone();
+          const dir = wand.world.sub(path.center).unit(Pursuit.forward(path.yaw));
+          const lungeDist = Math.min(54, Math.max(18, distW - 24));
+          pounceTo = clampWorld(path.center.add(dir.mul(lungeDist)));
+          changeAction('wandBite', 0.14);
+          playTone(460, 740, 0.10, 0.035, 'triangle');
+        }
+      } else {
+        wandStillTime = Math.max(0, wandStillTime - dt * 2);
+      }
+    } else if (wand.active && wandStyle === 'laser' && !lockedGesture && swatPaw === 0 && wand.world.sub(path.center).len < 50 && path.speed < 90) {
       swatPaw = Math.random() < 0.5 ? 1 : 2; swatTime = 0;
-      wand.vx += (Math.random() - 0.5) * 260; wand.vy -= 140;
-      playBell(); haptic(10);
+      playTone(460, 220, 0.07, 0.04); haptic(10);
+    } else {
+      wandStillTime = 0;
     }
 
     // Paper shredding trigger
@@ -2926,7 +3124,7 @@
       else if (action === 'settle' && age > 2.2) changeAction('sleep', 0.20);
       else if (action === 'wake' && age > 2.0) changeAction('idle', 0.22);
       else if (action === 'pet' && !petting && age > 2.4) changeAction('sit', 0.32);
-      else if (action === 'bite' && age > 1.75) changeAction('idle', 0.22);
+      else if (action === 'gnaw' && age > 6.2) changeAction('sit', 0.36);
     }
 
     // Target posture
@@ -2947,7 +3145,8 @@
     else if (action === 'roll') nextPose = Moves.roll(Ease.limit(age / 0.85));
     else if (action === 'pounce') nextPose = Moves.pounce(Ease.limit(age / pounceDur), 48);
     else if (action === 'pet') nextPose = Moves.pet(clock, petLean, false);
-    else if (action === 'bite') nextPose = Moves.bite(Ease.limit(age / 1.75));
+    else if (action === 'gnaw') nextPose = Moves.gnaw(Ease.limit(age / 6.2));
+    else if (action === 'wandBite') nextPose = Moves.wandBite(Ease.limit(age / 1.15));
     else if (action === 'yarn') nextPose = Moves.carry(Moves.idle(clock), clock, 1);
     else nextPose = Moves.idle(clock);
 
@@ -2978,7 +3177,7 @@
       if (swatPaw > 0) Moves.swat(pose, swatPaw, swatTime, path.yaw, Ease.ramp(spd, 20, 120));
     }
 
-    const lifted = action === 'roll' || action === 'pounce' || action === 'earScratch' || action === 'sleep' || action === 'bite';
+    const lifted = action === 'roll' || action === 'pounce' || action === 'earScratch' || action === 'sleep' || action === 'gnaw' || action === 'wandBite';
     feet.plant(pose, path, dt, swatPaw, spd < 18, lifted, action === 'yarn' ? 1 : 0);
     pose.yaw += path.yaw;
 
@@ -3023,12 +3222,32 @@
       ctx.fillText('KOKUYO', 0, 5); ctx.restore();
     }
 
-    // Render 3D 嘎豆!
+    // Corrugated Kraft Cardboard right under 嘎豆's paws during cozy slow 'gnaw'!
     const catScreen = worldToScreen(path.center);
+    if (action === 'gnaw') {
+      const gnawU = Ease.limit(age / 6.2);
+      const cardAlpha = Ease.window(gnawU, 0.0, 0.09, 0.90, 1.0);
+      drawCardboard(catScreen, path.yaw, gnawBites, cardAlpha);
+    }
+
+    // Render 3D 嘎豆!
     catRenderer.renderTo(ctx, catScreen.x, catScreen.y, unit, pose, clock);
 
     // Draw Feather Teaser Wand / Laser ON TOP of 嘎豆 so the lure dangles naturally in front!
     updateAndDrawWand(dt);
+
+    // Tiny Kraft Cardboard Crumbs & Soft Feather Wisps
+    for (let i = crumbs.length - 1; i >= 0; i--) {
+      const c = crumbs[i];
+      c.life += dt; c.vy += 240 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.rot += c.vrot * dt;
+      if (c.y > catScreen.y + 18) { c.y = catScreen.y + 18; c.vx *= 0.4; c.vy = 0; c.vrot = 0; }
+      const a = c.life > 1.1 ? Math.max(0, 1 - (c.life - 1.1) / 0.5) : 1;
+      if (c.life >= 1.6) { crumbs.splice(i, 1); continue; }
+      ctx.save(); ctx.globalAlpha = a; ctx.translate(c.x, c.y); ctx.rotate(c.rot);
+      ctx.fillStyle = c.col;
+      ctx.fillRect(-c.w * 0.5, -c.h * 0.5, c.w, c.h);
+      ctx.restore();
+    }
 
     // Flying Paper Scraps
     for (let i = scraps.length - 1; i >= 0; i--) {
