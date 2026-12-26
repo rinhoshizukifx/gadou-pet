@@ -185,38 +185,43 @@
       pointer-events: auto;
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       background: var(--card);
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
       border: 1px solid var(--card-border);
       border-radius: 999px;
-      padding: 7px 14px;
+      padding: 6px 11px;
       box-shadow: 0 4px 16px rgba(45, 32, 20, 0.07);
-      font-size: 13.5px;
+      font-size: 13px;
       font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
     .status-dot {
       width: 8px; height: 8px; border-radius: 50%;
       background: #44B876;
       box-shadow: 0 0 0 3px rgba(68, 184, 118, 0.22);
+      flex-shrink: 0;
     }
     .state-tag {
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 600;
       color: var(--muted);
       padding-left: 6px;
       border-left: 1px solid var(--card-border);
+      white-space: nowrap;
     }
     .hud-actions {
       pointer-events: auto;
       display: flex;
-      gap: 7px;
+      gap: 5px;
+      flex-shrink: 0;
     }
     .icon-btn {
-      height: 38px;
-      min-width: 38px;
-      padding: 0 10px;
+      height: 34px;
+      min-width: 34px;
+      padding: 0 8px;
       border-radius: 999px;
       border: 1px solid var(--card-border);
       background: var(--card);
@@ -395,22 +400,52 @@
       font-weight: 700;
       cursor: pointer;
     }
+    .sheet-featured {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .featured-tile {
+      border: 1px solid var(--card-border);
+      background: var(--accent-soft);
+      color: var(--ink);
+      border-radius: 18px;
+      padding: 12px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+    .featured-tile:active { transform: scale(0.94); }
+    .featured-tile.bite {
+      background: rgba(226, 92, 74, 0.16);
+      border-color: rgba(226, 92, 74, 0.34);
+    }
+    .featured-tile.pet {
+      background: rgba(235, 184, 72, 0.17);
+      border-color: rgba(235, 184, 72, 0.36);
+    }
+    .featured-tile .em { font-size: 21px; line-height: 1; }
+    .featured-tile .lb { font-size: 13.5px; font-weight: 800; }
     .sheet-grid {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
     }
     .action-tile {
       border: 1px solid var(--card-border);
       background: var(--tile);
       color: var(--ink);
-      border-radius: 20px;
-      padding: 14px 8px;
+      border-radius: 18px;
+      padding: 12px 4px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 5px;
+      gap: 4px;
       cursor: pointer;
       transition: transform 0.12s ease, background 0.15s ease;
     }
@@ -418,8 +453,8 @@
       transform: scale(0.93);
       background: var(--accent-soft);
     }
-    .action-tile .em { font-size: 24px; line-height: 1.1; }
-    .action-tile .lb { font-size: 12.5px; font-weight: 700; }
+    .action-tile .em { font-size: 22px; line-height: 1.1; }
+    .action-tile .lb { font-size: 11.5px; font-weight: 700; }
   </style>
 </head>
 <body>
@@ -444,6 +479,7 @@
         <span id="state-tag" class="state-tag">發呆看你</span>
       </div>
       <div class="hud-actions">
+        <button id="btn-lang" class="icon-btn" title="切換繁簡中文">繁</button>
         <button id="btn-size" class="icon-btn" title="切換體型">中</button>
         <button id="btn-theme" class="icon-btn" aria-label="切換日夜" title="切換日夜">☀️</button>
         <button id="btn-sound" class="icon-btn" aria-label="開關音效" title="開關音效">🔇</button>
@@ -465,15 +501,15 @@
         </button>
         <button id="dock-paper" class="dock-btn" onclick="throwPaper()">
           <span class="em">🧻</span>
-          <span class="lb">撕白紙</span>
+          <span id="lb-paper" class="lb">撕白紙</span>
         </button>
         <button id="dock-yarn" class="dock-btn" onclick="toggleYarn()">
           <span class="em">🧶</span>
-          <span class="lb">毛線球</span>
+          <span id="lb-yarn" class="lb">毛線球</span>
         </button>
         <button id="dock-actions" class="dock-btn" onclick="openSheet()">
           <span class="em">✨</span>
-          <span class="lb">互動動作</span>
+          <span id="lb-actions" class="lb">互動動作</span>
         </button>
       </div>
     </nav>
@@ -485,21 +521,24 @@
     <div class="sheet-handle"></div>
     <div class="sheet-head">
       <div>
-        <div class="sheet-title">嘎豆的小動作 ✨</div>
-        <div class="sheet-sub">點一下立刻做給你看</div>
+        <div id="sheet-title" class="sheet-title">嘎豆的小動作 ✨</div>
+        <div id="sheet-sub" class="sheet-sub">點一下立刻做給你看</div>
       </div>
       <button class="sheet-close" onclick="closeSheet()" aria-label="關閉">✕</button>
     </div>
+    <div class="sheet-featured">
+      <button class="featured-tile bite" onclick="pickAction('bite')"><span class="em">🦷</span><span id="act-bite" class="lb">咬你一口</span></button>
+      <button class="featured-tile pet" onclick="pickAction('pet')"><span class="em">💛</span><span id="act-pet" class="lb">摸大圍脖</span></button>
+    </div>
     <div class="sheet-grid">
-      <button class="action-tile" onclick="pickAction('wash')"><span class="em">🫧</span><span class="lb">洗臉折耳</span></button>
-      <button class="action-tile" onclick="pickAction('knead')"><span class="em">🍞</span><span class="lb">幸福踩奶</span></button>
-      <button class="action-tile" onclick="pickAction('swat3')"><span class="em">🐾</span><span class="lb">三連拍爪</span></button>
-      <button class="action-tile" onclick="pickAction('pounce')"><span class="em">🦘</span><span class="lb">蓄力飛撲</span></button>
-      <button class="action-tile" onclick="pickAction('earScratch')"><span class="em">👂</span><span class="lb">後腳抓耳</span></button>
-      <button class="action-tile" onclick="pickAction('roll')"><span class="em">🌀</span><span class="lb">翻滾肉球</span></button>
-      <button class="action-tile" onclick="pickAction('peekBug')"><span class="em">🦋</span><span class="lb">盯神秘蟲</span></button>
-      <button class="action-tile" onclick="pickAction('pet')"><span class="em">💛</span><span class="lb">摸大圍脖</span></button>
-      <button class="action-tile" onclick="pickAction('sleep')"><span class="em">💤</span><span class="lb">捲起來睡</span></button>
+      <button class="action-tile" onclick="pickAction('wash')"><span class="em">🫧</span><span id="act-wash" class="lb">洗臉</span></button>
+      <button class="action-tile" onclick="pickAction('knead')"><span class="em">🍞</span><span id="act-knead" class="lb">踩奶</span></button>
+      <button class="action-tile" onclick="pickAction('swat3')"><span class="em">🐾</span><span id="act-swat3" class="lb">三連拍</span></button>
+      <button class="action-tile" onclick="pickAction('pounce')"><span class="em">🦘</span><span id="act-pounce" class="lb">飛撲</span></button>
+      <button class="action-tile" onclick="pickAction('earScratch')"><span class="em">👂</span><span id="act-earScratch" class="lb">抓耳朵</span></button>
+      <button class="action-tile" onclick="pickAction('roll')"><span class="em">🌀</span><span id="act-roll" class="lb">翻滾</span></button>
+      <button class="action-tile" onclick="pickAction('peekBug')"><span class="em">🦋</span><span id="act-peekBug" class="lb">盯小蟲</span></button>
+      <button class="action-tile" onclick="pickAction('sleep')"><span class="em">💤</span><span id="act-sleep" class="lb">睡覺</span></button>
     </div>
   </section>
 
@@ -611,7 +650,7 @@
       earL: 0, earR: 0, spreadL: 0, spreadR: 0,
       tailRise: 0.873, tailSide: 0, bend: 0.83, hook: 0, ripple: 0, wave: 0, ground: 1, tuck: 0,
       open: 1, gazeX: 0, gazeY: 0, happy: 0, dizzy: 0, mouth: 0,
-      snooze: 0, hearts: 0, stars: 0, slapL: 0, slapR: 0, call: 0, phase: 0,
+      snooze: 0, hearts: 0, stars: 0, slapL: 0, slapR: 0, call: 0, biteFx: 0, phase: 0,
       smile: 0, blush: 0, spark: 0, stretch: 0, tiltTip: 0, pupil: 0
     };
   }
@@ -659,7 +698,7 @@
     r.snooze = Ease.mix(a.snooze, b.snooze, t); r.hearts = Ease.mix(a.hearts, b.hearts, t); r.stars = Ease.mix(a.stars, b.stars, t);
     r.slapL = Ease.mix(a.slapL, b.slapL, t); r.slapR = Ease.mix(a.slapR, b.slapR, t);
     r.wristL = Ease.mix(a.wristL, b.wristL, t); r.wristR = Ease.mix(a.wristR, b.wristR, t);
-    r.groom = Ease.mix(a.groom, b.groom, t); r.call = Ease.mix(a.call, b.call, t); r.phase = Ease.mix(a.phase, b.phase, t);
+    r.groom = Ease.mix(a.groom, b.groom, t); r.call = Ease.mix(a.call, b.call, t); r.biteFx = Ease.mix(a.biteFx || 0, b.biteFx || 0, t); r.phase = Ease.mix(a.phase, b.phase, t);
     r.smile = Ease.mix(a.smile, b.smile, t); r.blush = Ease.mix(a.blush, b.blush, t); r.spark = Ease.mix(a.spark, b.spark, t);
     r.stretch = Ease.mix(a.stretch, b.stretch, t); r.tiltTip = Ease.mix(a.tiltTip, b.tiltTip, t); r.pupil = Ease.mix(a.pupil, b.pupil, t);
     return r;
@@ -1139,6 +1178,52 @@
       p.tiltTip = 0.46 * S(time * 1.3);
       p.scale = 1 + 0.024 * purr;
       p.happy = 0.94; p.open = 0.08; p.blush = 0.86; p.smile = 0.96; p.hearts = 0.88; p.phase = time * 1.15;
+      return p;
+    },
+    // Playful spicy cat BITE! (Stalk airplane-ears -> lunge forward & hug-grab -> double chomp head-shake -> innocent smirk!)
+    bite(t) {
+      const p = makeStand();
+      const stalk = Hold(t, 0.0, 0.14, 0.22, 0.30);
+      const lunge = Hold(t, 0.22, 0.34, 0.68, 0.82);
+      const chomp1 = Bump(t, 0.40, 0.08);
+      const chomp2 = Bump(t, 0.57, 0.085);
+      const openWide = Bump(t, 0.31, 0.07) + Bump(t, 0.49, 0.07);
+      const shake = Hold(t, 0.36, 0.42, 0.64, 0.72) * S((t - 0.36) * 14);
+      const smug = Hold(t, 0.76, 0.86, 0.94, 1.0);
+
+      // Crouch & wiggle -> spring forward onto target -> recoil smugly
+      p.hips = new V(1.6 * stalk * S(t * 14), 28 + 3.5 * stalk - 2.5 * lunge, -16.5 - 2.5 * stalk + 4.5 * lunge);
+      p.chest = new V(-0.8 * shake, 29.5 - 8.5 * stalk - 3.5 * lunge + 2.5 * smug, 14 - 2.0 * stalk + 8.5 * lunge);
+      p.head = new V(2.4 * shake, 53 - 12.5 * stalk - 8.5 * lunge + 2.0 * smug, 23 + 1.5 * stalk + 13.5 * lunge);
+      p.chestTilt = 0.16 * shake;
+      p.look = new V(0.24 * shake, 0.14 * stalk + 0.22 * lunge - 0.16 * openWide, 0.28 * shake + 0.10 * smug);
+
+      // Front paws reach forward & hug inward to hold the "hand" while chomping!
+      const grabY = 14 * lunge + 6 * chomp1 + 6 * chomp2;
+      const grabZ = 17 + 5 * stalk + 18 * lunge;
+      const hugX = 10 - 3.4 * lunge;
+      p.fl = new V(hugX, grabY, grabZ);
+      p.fr = new V(-hugX, grabY, grabZ);
+      p.curlFL = p.curlFR = 0.25 * stalk + 0.68 * lunge;
+      p.wristL = p.wristR = 0.45 * lunge;
+
+      // Spicy airplane ears pinned flat back during stalk & chomp!
+      setEars(p, 0.62 * stalk + 0.78 * lunge - 0.12 * smug, 0.58 * stalk + 0.68 * lunge);
+      // Tail whips excitedly
+      setTail(p, 0.72 + 0.55 * lunge, 0.42 * S(t * 9), 0.55 + 0.45 * lunge, 0.65 * S(t * 11));
+      p.ripple = 0.28 * lunge; p.wave = -TAU * t * 3; p.tiltTip = 0.65 * S(t * 13);
+
+      // Expressive jaw: wide open showing cute white fangs -> clamp down chomp!
+      p.mouth = Ease.limit(0.96 * openWide + 0.42 * (chomp1 + chomp2) + 0.28 * stalk);
+      p.open = Ease.limit(1.0 - 0.42 * (chomp1 + chomp2) - 0.15 * smug);
+      p.pupil = Ease.limit(0.95 * (stalk + lunge));
+      p.spark = Ease.limit(0.9 * lunge);
+      p.blush = 0.55 * lunge + 0.65 * smug;
+      p.smile = 0.85 * smug;
+      p.scale = 1 - 0.065 * stalk + 0.075 * openWide - 0.055 * (chomp1 + chomp2);
+      p.biteFx = Ease.limit(chomp1 * 1.15 + chomp2 * 1.15);
+      p.slapL = p.slapR = 0.65 * (chomp1 + chomp2);
+      p.phase = t;
       return p;
     }
   };
@@ -2113,6 +2198,37 @@
           ctx.fill(); ctx.restore();
         }
       }
+      // Comic "咬！" / Chomp spark burst positioned neatly beside head so fang-chomp face is 100% clear!
+      if (p.biteFx > 0.05) {
+        const a = Ease.limit(p.biteFx * 1.2);
+        const side = this.body.nose.x >= 0 ? 1 : -1;
+        const bx = this.head.x + side * 26;
+        const by = this.head.y - 24;
+        const pop = 0.75 + 0.35 * a;
+        ctx.save();
+        ctx.translate(bx, by);
+        ctx.scale(pop, pop);
+        ctx.rotate(-0.14 + Math.sin(p.phase * 28) * 0.12);
+        // Spiky comic starburst badge
+        ctx.fillStyle = `rgba(255, 102, 86, ${(0.94 * a).toFixed(2)})`;
+        ctx.strokeStyle = `rgba(54, 34, 30, ${(0.92 * a).toFixed(2)})`;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        const spikes = 10;
+        for (let i = 0; i < spikes * 2; i++) {
+          const ang = (i * Math.PI) / spikes;
+          const r = i % 2 === 0 ? 15.5 : 10.2;
+          const px = Math.cos(ang) * r, py = Math.sin(ang) * r * 0.86;
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = `rgba(255, 252, 245, ${a.toFixed(2)})`;
+        ctx.font = '900 12px "PingFang TC", "Microsoft JhengHei", sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('咬!', 0, 0.8);
+        ctx.restore();
+      }
       ctx.restore();
     }
   }
@@ -2176,6 +2292,11 @@
     setTimeout(() => playTone(2800, 2400, 0.06, 0.02, 'triangle'), 45);
   }
   function playPurr() { playTone(92, 114, 0.24, 0.038, 'sawtooth'); }
+  function playBite() {
+    playTone(340, 145, 0.09, 0.06, 'sawtooth');
+    setTimeout(() => playTone(620, 210, 0.07, 0.055, 'triangle'), 280);
+    setTimeout(() => playTone(660, 195, 0.075, 0.055, 'triangle'), 540);
+  }
   function playRip() {
     if (!soundOn) return;
     unlockAudio(); if (!audioCtx) return;
@@ -2265,22 +2386,133 @@
   let body = Moves.idle(0), prevBody = Moves.idle(0), clock = 0;
   let pounceFrom = new V(), pounceTo = new V(), pounceDur = 0.65;
 
-  const STATE_LABELS = {
-    idle: '發呆看你', sit: '乖乖坐著', walk: '四腳散步中', run: '衝刺追玩具！',
-    wash: '認真洗臉', knead: '幸福踩奶', sleep: '呼呼大睡', settle: '窩下來睡',
-    wake: '伸大懶腰', roll: '翻滾露肉球', earScratch: '後腳抓耳朵', peekBug: '盯神秘小蟲',
-    pounce: '蓄力飛撲！', pet: '呼嚕嚕撒嬌', yarn: '拍拍毛線球'
+  // ==================== 繁體 / 简体 LIVE I18N ====================
+  const I18N = {
+    hant: {
+      btnLang: '繁', title: '嘎豆｜手機專屬 3D 互動小貓',
+      sizes: ['小', '中', '大'],
+      dockWandFeather: '逗貓棒', dockWandLaser: '雷射點',
+      dockPaper: '撕白紙', dockYarn: '毛線球', dockActions: '互動動作',
+      sheetTitle: '嘎豆的小動作 ✨', sheetSub: '點一下立刻做給你看',
+      acts: {
+        bite: '咬你一口', pet: '摸大圍脖', wash: '洗臉', knead: '踩奶',
+        swat3: '三連拍', pounce: '飛撲', earScratch: '抓耳朵', roll: '翻滾',
+        peekBug: '盯小蟲', sleep: '睡覺'
+      },
+      states: {
+        idle: '發呆看你', sit: '乖乖坐著', walk: '四腳散步中', run: '衝刺追玩具！',
+        wash: '認真洗臉', knead: '幸福踩奶', sleep: '呼呼大睡', settle: '窩下來睡',
+        wake: '伸大懶腰', roll: '翻滾露肉球', earScratch: '後腳抓耳朵', peekBug: '盯神秘小蟲',
+        pounce: '蓄力飛撲！', pet: '呼嚕嚕撒嬌', yarn: '拍拍毛線球', bite: '咬你一口！'
+      },
+      t: {
+        intro: '按住滑動地板變逗貓棒，放手自動收回！🪶',
+        wandFeather: '按住滑動地板出動羽毛逗貓棒！🪶',
+        wandLaser: '按住滑動地板出現雷射紅點！🔴',
+        swFeather: '已切換：羽毛逗貓棒（按住拖曳、放手收回）🪶',
+        swLaser: '已切換：雷射紅點（按住拖曳、放手收回）🔴',
+        yarn: '嘎豆最愛拍粉紅毛線球啦！🧶',
+        paper: '嘎豆鎖定 KOKUYO 白紙！撕紙小惡魔出動 🧻',
+        paperDone: '喀滋喀滋！嘎豆把紙撕光光超爽！🧻✨',
+        wash: '嘎豆抬手認真洗臉折耳 🫧',
+        knead: '軟萌踩奶做麵包中 🍞💛',
+        earScratch: '後腳撓撓耳朵～好癢 👂',
+        roll: '翻滾一圈露點點粉紅肉球 🌀',
+        peekBug: '嘎豆盯著空中的神秘小蟲 🦋',
+        sleep: '捲成肉桂捲準備睡覺 💤',
+        pet: '摸摸嘎豆的雪白大圍脖～呼嚕嚕 💛',
+        bite: '啊嗚！嘎豆輕輕咬你一口 🦷💢',
+        bitePet: '摸太久啦！嘎豆回頭輕輕咬你一口 🦷😆',
+        swat3: '左右開弓三連拍！🐾',
+        pounce: '嘎豆蓄力飛撲！🦘',
+        wake: '輕輕叫醒嘎豆伸大懶腰～',
+        langSwitched: '已切換為：繁體中文'
+      }
+    },
+    hans: {
+      btnLang: '简', title: '嘎豆｜手机专属 3D 互动小猫',
+      sizes: ['小', '中', '大'],
+      dockWandFeather: '逗猫棒', dockWandLaser: '激光点',
+      dockPaper: '撕白纸', dockYarn: '毛线球', dockActions: '互动动作',
+      sheetTitle: '嘎豆的小动作 ✨', sheetSub: '点一下立刻做给你看',
+      acts: {
+        bite: '咬你一口', pet: '摸大围脖', wash: '洗脸', knead: '踩奶',
+        swat3: '三连拍', pounce: '飞扑', earScratch: '抓耳朵', roll: '翻滚',
+        peekBug: '盯小虫', sleep: '睡觉'
+      },
+      states: {
+        idle: '发呆看你', sit: '乖乖坐着', walk: '四脚散步中', run: '冲刺追玩具！',
+        wash: '认真洗脸', knead: '幸福踩奶', sleep: '呼呼大睡', settle: '窝下来睡',
+        wake: '伸大懒腰', roll: '翻滚露肉球', earScratch: '后脚抓耳朵', peekBug: '盯神秘小虫',
+        pounce: '蓄力飞扑！', pet: '呼噜噜撒娇', yarn: '拍拍毛线球', bite: '咬你一口！'
+      },
+      t: {
+        intro: '按住滑动地板变逗猫棒，放手自动收回！🪶',
+        wandFeather: '按住滑动地板出动羽毛逗猫棒！🪶',
+        wandLaser: '按住滑动地板出现激光红点！🔴',
+        swFeather: '已切换：羽毛逗猫棒（按住拖拽、放手收回）🪶',
+        swLaser: '已切换：激光红点（按住拖拽、放手收回）🔴',
+        yarn: '嘎豆最爱拍粉红毛线球啦！🧶',
+        paper: '嘎豆锁定 KOKUYO 白纸！撕纸小恶魔出动 🧻',
+        paperDone: '咔滋咔滋！嘎豆把纸撕光光超爽！🧻✨',
+        wash: '嘎豆抬手认真洗脸折耳 🫧',
+        knead: '软萌踩奶做面包中 🍞💛',
+        earScratch: '后脚挠挠耳朵～好痒 👂',
+        roll: '翻滚一圈露点点粉红肉球 🌀',
+        peekBug: '嘎豆盯着空中的神秘小虫 🦋',
+        sleep: '卷成肉桂卷准备睡觉 💤',
+        pet: '摸摸嘎豆的雪白大围脖～呼噜噜 💛',
+        bite: '啊呜！嘎豆轻轻咬你一口 🦷💢',
+        bitePet: '摸太久啦！嘎豆回头轻轻咬你一口 🦷😆',
+        swat3: '左右开弓三连拍！🐾',
+        pounce: '嘎豆蓄力飞扑！🦘',
+        wake: '轻轻叫醒嘎豆伸大懒腰～',
+        langSwitched: '已切换为：简体中文'
+      }
+    }
   };
 
+  function detectInitialLang() {
+    try {
+      const saved = localStorage.getItem('gadou_lang');
+      if (saved === 'hant' || saved === 'hans') return saved;
+    } catch (_) {}
+    const nav = (navigator.language || '').toLowerCase();
+    return (nav.includes('cn') || nav.includes('sg') || nav.includes('hans')) ? 'hans' : 'hant';
+  }
+  let lang = detectInitialLang();
+  const tr = () => I18N[lang];
+
+  function applyLang() {
+    const L = tr();
+    document.documentElement.lang = lang === 'hans' ? 'zh-Hans' : 'zh-Hant';
+    document.title = L.title;
+    document.getElementById('btn-lang').textContent = L.btnLang;
+    document.getElementById('btn-size').textContent = L.sizes[sizeIdx];
+    document.getElementById('wand-lb').textContent = wandStyle === 'feather' ? L.dockWandFeather : L.dockWandLaser;
+    document.getElementById('lb-paper').textContent = L.dockPaper;
+    document.getElementById('lb-yarn').textContent = L.dockYarn;
+    document.getElementById('lb-actions').textContent = L.dockActions;
+    document.getElementById('sheet-title').textContent = L.sheetTitle;
+    document.getElementById('sheet-sub').textContent = L.sheetSub;
+    for (const [k, v] of Object.entries(L.acts)) {
+      const el = document.getElementById('act-' + k);
+      if (el) el.textContent = v;
+    }
+    stateTag.textContent = L.states[action] || L.states.idle;
+  }
+
+  let petStreak = 0;
+
   function changeAction(next, sec = 0.22) {
-    if (action === next && next !== 'pounce' && next !== 'roll') return;
+    if (action === next && next !== 'pounce' && next !== 'roll' && next !== 'bite') return;
     if ((action === 'walk' && next === 'run') || (action === 'run' && next === 'walk')) {
       action = next; return;
     }
     prevBody = clonePosture(body);
     action = next; age = 0; blend = sec;
-    if (next === 'roll' || next === 'pounce' || next === 'earScratch' || next === 'wake') feet.reset();
-    stateTag.textContent = STATE_LABELS[next] || '陪伴中';
+    if (next === 'roll' || next === 'pounce' || next === 'earScratch' || next === 'wake' || next === 'bite') feet.reset();
+    stateTag.textContent = tr().states[next] || tr().states.idle;
   }
 
   function updateDockHighlight() {
@@ -2290,17 +2522,18 @@
 
   window.toggleWandStyle = () => {
     unlockAudio(); haptic(10);
+    const L = tr();
     if (yarnOn) {
       yarnOn = false;
       changeAction('idle', 0.24);
       updateDockHighlight();
-      showToast(wandStyle === 'feather' ? '按住滑動地板出動羽毛逗貓棒！🪶' : '按住滑動地板出現雷射紅點！🔴');
+      showToast(wandStyle === 'feather' ? L.t.wandFeather : L.t.wandLaser);
       return;
     }
     wandStyle = wandStyle === 'feather' ? 'laser' : 'feather';
     document.getElementById('wand-em').textContent = wandStyle === 'feather' ? '🪶' : '🔴';
-    document.getElementById('wand-lb').textContent = wandStyle === 'feather' ? '逗貓棒' : '雷射點';
-    showToast(wandStyle === 'feather' ? '已切換：羽毛逗貓棒（按住拖曳、放手收回）🪶' : '已切換：雷射紅點（按住拖曳、放手收回）🔴');
+    document.getElementById('wand-lb').textContent = wandStyle === 'feather' ? L.dockWandFeather : L.dockWandLaser;
+    showToast(wandStyle === 'feather' ? L.t.swFeather : L.t.swLaser);
   };
 
   window.toggleYarn = () => {
@@ -2311,7 +2544,7 @@
       paper = null; tapGoal = null; wand.active = false;
       changeAction('yarn', 0.26);
       playMeow();
-      showToast('嘎豆最愛拍粉紅毛線球啦！🧶');
+      showToast(tr().t.yarn);
     } else {
       changeAction('idle', 0.25);
     }
@@ -2328,36 +2561,49 @@
     if (action === 'sleep' || action === 'settle') changeAction('wake', 0.2);
     else if (action !== 'idle' && action !== 'walk' && action !== 'run') changeAction('idle', 0.16);
     playMeow();
-    showToast('嘎豆鎖定 KOKUYO 白紙！撕紙小惡魔出動 🧻');
+    showToast(tr().t.paper);
   };
 
   window.triggerDemo = (kind) => {
     unlockAudio(); haptic(12);
+    const L = tr();
     yarnOn = false; paper = null; tapGoal = null; wand.active = false;
     updateDockHighlight();
-    if (kind === 'wash') { changeAction('wash', 0.28); showToast('嘎豆抬手認真洗臉折耳 🫧'); }
-    else if (kind === 'knead') { changeAction('knead', 0.26); playPurr(); showToast('軟萌踩奶做麵包中 🍞💛'); }
-    else if (kind === 'earScratch') { changeAction('earScratch', 0.26); showToast('後腳撓撓耳朵～好癢 👂'); }
-    else if (kind === 'roll') { changeAction('roll', 0.16); playMeow(); showToast('翻滾一圈露點點粉紅肉球 🌀'); }
-    else if (kind === 'peekBug') { changeAction('peekBug', 0.24); showToast('嘎豆盯著空中的神秘小蟲 🦋'); }
-    else if (kind === 'sleep') { changeAction('settle', 0.30); showToast('捲成肉桂捲準備睡覺 💤'); }
-    else if (kind === 'pet') { changeAction('pet', 0.22); playPurr(); showToast('摸摸嘎豆的雪白大圍脖～呼嚕嚕 💛'); }
+    if (kind === 'bite') {
+      changeAction('bite', 0.14);
+      playBite();
+      if (navigator.vibrate) try { navigator.vibrate([16, 48, 20]); } catch (_) {}
+      showToast(L.t.bite);
+    } else if (kind === 'wash') { changeAction('wash', 0.28); showToast(L.t.wash); }
+    else if (kind === 'knead') { changeAction('knead', 0.26); playPurr(); showToast(L.t.knead); }
+    else if (kind === 'earScratch') { changeAction('earScratch', 0.26); showToast(L.t.earScratch); }
+    else if (kind === 'roll') { changeAction('roll', 0.16); playMeow(); showToast(L.t.roll); }
+    else if (kind === 'peekBug') { changeAction('peekBug', 0.24); showToast(L.t.peekBug); }
+    else if (kind === 'sleep') { changeAction('settle', 0.30); showToast(L.t.sleep); }
+    else if (kind === 'pet') { changeAction('pet', 0.22); playPurr(); showToast(L.t.pet); }
     else if (kind === 'swat3') {
       if (action === 'sleep' || action === 'settle') changeAction('idle', 0.18);
       swatPaw = 1; swatTime = 0; swatQueue = 2;
       playTone(460, 220, 0.08, 0.04);
-      showToast('左右開弓三連拍！🐾');
+      showToast(L.t.swat3);
     } else if (kind === 'pounce') {
       pounceFrom = path.center.clone();
       pounceTo = clampWorld(path.center.add(Pursuit.forward(path.yaw).mul(72)));
       pounceDur = 0.66;
       changeAction('pounce', 0.12);
       playTone(480, 900, 0.14, 0.045);
-      showToast('嘎豆蓄力飛撲！🦘');
+      showToast(L.t.pounce);
     }
   };
 
   // Top HUD buttons
+  document.getElementById('btn-lang').addEventListener('click', () => {
+    haptic(8);
+    lang = lang === 'hant' ? 'hans' : 'hant';
+    try { localStorage.setItem('gadou_lang', lang); } catch (_) {}
+    applyLang();
+    showToast(tr().t.langSwitched, 1600);
+  });
   document.getElementById('btn-theme').addEventListener('click', (e) => {
     haptic(8);
     const n = document.body.classList.toggle('night');
@@ -2373,9 +2619,10 @@
     haptic(8);
     sizeIdx = (sizeIdx + 1) % SIZE_STEPS.length;
     unit = SIZE_STEPS[sizeIdx].unit;
-    e.currentTarget.textContent = SIZE_STEPS[sizeIdx].label;
+    e.currentTarget.textContent = tr().sizes[sizeIdx];
     path.center = clampWorld(path.center);
   });
+  applyLang();
 
   // ==================== MOBILE TOUCH EVENTS (Zero Desktop Hover / Zero Wheel!) ====================
   function hitCat(sx, sy) {
@@ -2396,18 +2643,28 @@
     touchStartTime = performance.now();
     movedDist = 0; lastRubX = sx; rubDist = 0;
 
-    // 1. Touch directly on 嘎豆 -> warm petting / wake up!
+    // 1. Touch directly on 嘎豆 -> warm petting (or cheeky love-bite after 4 pokes!) / wake up!
     if (hitCat(sx, sy)) {
       if (action === 'sleep' || action === 'settle') {
         changeAction('wake', 0.20); playMeow(); haptic(14);
-        showToast('輕輕叫醒嘎豆伸大懶腰～');
+        showToast(tr().t.wake);
       } else {
+        petStreak++;
+        if (petStreak >= 4) {
+          petStreak = 0;
+          changeAction('bite', 0.14);
+          playBite();
+          if (navigator.vibrate) try { navigator.vibrate([16, 48, 20]); } catch (_) {}
+          showToast(tr().t.bitePet);
+          return;
+        }
         petting = true;
         petLean = Ease.bound((sx - worldToScreen(path.center).x) / (46 * unit), -1, 1);
         changeAction('pet', 0.22); playPurr(); haptic(10);
       }
       return;
     }
+    petStreak = 0;
 
     // 2. Touch floor -> summon Feather Teaser Wand / Laser Dot immediately!
     yarnOn = false; paper = null; tapGoal = null;
@@ -2571,7 +2828,7 @@
 
   // ==================== 8. MAIN 60FPS ANIMATION LOOP ====================
   let lastNow = performance.now();
-  showToast('按住滑動地板變逗貓棒，放手自動收回！🪶', 3000);
+  showToast(tr().t.intro, 3000);
 
   function tick(now) {
     const t0 = performance.now();
@@ -2582,7 +2839,7 @@
 
     const lockedGesture = (action === 'wash' || action === 'knead' || action === 'sleep' ||
       action === 'settle' || action === 'wake' || action === 'roll' || action === 'earScratch' ||
-      action === 'peekBug' || action === 'pounce' || action === 'pet' || action === 'yarn');
+      action === 'peekBug' || action === 'pounce' || action === 'pet' || action === 'yarn' || action === 'bite');
 
     // Determine active mobile chase target (ONLY when wand is held, quick tap destination, or paper exists!)
     let goal = null;
@@ -2624,7 +2881,7 @@
             paper.rot += (Math.random() - 0.5) * 0.7;
             if (paper.bites <= 0) {
               paper = null;
-              showToast('喀滋喀滋！嘎豆把紙撕光光超爽！🧻✨');
+              showToast(tr().t.paperDone);
             }
           }
         }, 160);
@@ -2639,7 +2896,7 @@
         const wantRun = spd > 210;
         if (action !== 'walk' && action !== 'run') changeAction(wantRun ? 'run' : 'walk', 0.16);
         else action = wantRun ? 'run' : 'walk';
-        stateTag.textContent = STATE_LABELS[action];
+        stateTag.textContent = tr().states[action];
       } else {
         restTimer += dt;
         if (action === 'walk' || action === 'run') changeAction('idle', 0.24);
@@ -2663,6 +2920,7 @@
       else if (action === 'settle' && age > 2.2) changeAction('sleep', 0.20);
       else if (action === 'wake' && age > 2.0) changeAction('idle', 0.22);
       else if (action === 'pet' && !petting && age > 2.4) changeAction('sit', 0.32);
+      else if (action === 'bite' && age > 1.75) changeAction('idle', 0.22);
     }
 
     // Target posture
@@ -2683,6 +2941,7 @@
     else if (action === 'roll') nextPose = Moves.roll(Ease.limit(age / 0.85));
     else if (action === 'pounce') nextPose = Moves.pounce(Ease.limit(age / pounceDur), 48);
     else if (action === 'pet') nextPose = Moves.pet(clock, petLean, false);
+    else if (action === 'bite') nextPose = Moves.bite(Ease.limit(age / 1.75));
     else if (action === 'yarn') nextPose = Moves.carry(Moves.idle(clock), clock, 1);
     else nextPose = Moves.idle(clock);
 
@@ -2713,7 +2972,7 @@
       if (swatPaw > 0) Moves.swat(pose, swatPaw, swatTime, path.yaw, Ease.ramp(spd, 20, 120));
     }
 
-    const lifted = action === 'roll' || action === 'pounce' || action === 'earScratch' || action === 'sleep';
+    const lifted = action === 'roll' || action === 'pounce' || action === 'earScratch' || action === 'sleep' || action === 'bite';
     feet.plant(pose, path, dt, swatPaw, spd < 18, lifted, action === 'yarn' ? 1 : 0);
     pose.yaw += path.yaw;
 
