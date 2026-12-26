@@ -1,0 +1,24 @@
+{
+  "name": "嘎豆｜專屬互動小貓",
+  "short_name": "嘎豆",
+  "description": "專屬長毛虎斑白貓「嘎豆」互動陪伴 App（iPhone / Android 皆可加入主畫面全螢幕離線遊玩）",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FAF3E8",
+  "theme_color": "#FAF3E8",
+  "icons": [
+    {
+      "src": "./assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

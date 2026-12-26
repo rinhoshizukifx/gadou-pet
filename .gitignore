@@ -1,0 +1,6 @@
+# Keep legacy unused sprites & local export bundles out of the live PWA repo
+assets/cat_*.webp
+assets/cat_*.png
+exports/
+.DS_Store
+Thumbs.db
